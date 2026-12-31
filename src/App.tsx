@@ -57,8 +57,15 @@ function App() {
   }, []);
 
   const handlePick = (dateStr: string) => {
-    if (!availableDates.has(dateStr)) return; // non-clickable
-    setDate(dateStr);
+    if (dateStr > todayStr) return;
+
+    if (dateStr !== date) {
+      setDate(dateStr);
+      setRecords([]);
+      setStatus("");
+    }
+    // if (!availableDates.has(dateStr)) return; // non-clickable
+    // setDate(dateStr);
     setShowCalendar(false);
   };
 
@@ -226,16 +233,18 @@ function App() {
                     const dateStr = toDateStr(year, month, d);
                     const hasData = availableDates.has(dateStr);
                     const isSelected = date === dateStr;
+                    const isFuture = dateStr > todayStr;
 
                     return (
                       <button
                         key={i}
                         onClick={() => handlePick(dateStr)}
-                        disabled={!hasData}
+                        disabled={!isFuture}
                         className={`aspect-square rounded-md text-xs
                           ${isSelected ? "bg-blue-600 text-white" : ""}
-                          ${!isSelected && hasData ? "bg-gray-100 text-gray-800 hover:bg-blue-100" : ""}
-                          ${!hasData ? "text-gray-300 cursor-not-allowed" : ""}
+                          ${isSelected && !isFuture ? "text-gray-800 hover:bg-blue-100 cursor-pointer" : ""}
+                          ${hasData && !isSelected && !isFuture ? "ring-1 ring-inset ring-blue-500" : ""}
+                          ${isFuture ? "text-gray-300 cursor-not-allowed" : ""}
                         `}
                       >
                         {d}
