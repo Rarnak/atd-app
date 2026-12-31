@@ -18,10 +18,20 @@ function App() {
   const calendarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    window.electronAPI.getAvailableDates().then((dates: string[]) => {
-      setAvailableDates(new Set(dates));
-    });
-  }, []);
+    if (!showCalendar) return;
+    const fetchAvailableDates = async () => {
+      try {
+        const dates = await window.electronAPI.getAvailableDates();
+        setAvailableDates(new Set(dates));
+      } catch (error) {
+        console.error("Failed to fetch available dates:", error);
+      }
+    };
+    fetchAvailableDates();
+    // window.electronAPI.getAvailableDates().then((dates: string[]) => {
+    //   setAvailableDates(new Set(dates));
+    // });
+  }, [showCalendar]);
 
   // close the popup if you click outside it
   useEffect(() => {
