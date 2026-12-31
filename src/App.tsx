@@ -8,14 +8,23 @@ interface UserDaySummary {
   outTime: string | null;
 }
 
+const toDateStr = (y: number, m: number, d: number): string =>
+  `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+
+const getTodayStr = (): string => {
+  const today = new Date();
+  return toDateStr(today.getFullYear(), today.getMonth(), today.getDate());
+};
+
 function App() {
-  const [date, setDate] = useState<string>("");
+  const [date, setDate] = useState<string>(getTodayStr);
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [status, setStatus] = useState<string>("");
   const [availableDates, setAvailableDates] = useState<Set<string>>(new Set());
   const [showCalendar, setShowCalendar] = useState<boolean>(false);
   const [viewMonth, setViewMonth] = useState<Date>(new Date());
   const calendarRef = useRef<HTMLDivElement>(null);
+  const todayStr = getTodayStr();
 
   useEffect(() => {
     if (!showCalendar) return;
@@ -46,9 +55,6 @@ function App() {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
-
-  const toDateStr = (y: number, m: number, d: number): string =>
-    `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 
   const handlePick = (dateStr: string) => {
     if (!availableDates.has(dateStr)) return; // non-clickable
