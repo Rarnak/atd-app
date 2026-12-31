@@ -110,7 +110,7 @@ function App() {
 
     const filtered = result.data.filter((r) => String(r.id).length === 6);
 
-    setStatus(`Loaded ${filtered.length} records for ${date}.`);
+    setStatus(`No local attendance records available for ${date}.`);
     setRecords(filtered);
   };
 
@@ -239,10 +239,10 @@ function App() {
                       <button
                         key={i}
                         onClick={() => handlePick(dateStr)}
-                        disabled={!isFuture}
+                        disabled={isFuture}
                         className={`aspect-square rounded-md text-xs
                           ${isSelected ? "bg-blue-600 text-white" : ""}
-                          ${isSelected && !isFuture ? "text-gray-800 hover:bg-blue-100 cursor-pointer" : ""}
+                          ${!isSelected && !isFuture ? "text-gray-800 hover:bg-blue-100 cursor-pointer" : ""}
                           ${hasData && !isSelected && !isFuture ? "ring-1 ring-inset ring-blue-500" : ""}
                           ${isFuture ? "text-gray-300 cursor-not-allowed" : ""}
                         `}

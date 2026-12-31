@@ -117,7 +117,7 @@ function getAttendanceFromFile(dateString: string): AttendanceResult {
   const filePath = path.join(getDataFolder(), `attendance_${dateString}.json`);
 
   if (!fs.existsSync(filePath)) {
-    return { error: `No file found for ${dateString}`, data: [] };
+    return { error: null, data: [] };
   }
 
   try {
