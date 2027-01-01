@@ -54,6 +54,14 @@ interface AttendanceResult {
 function httpGetJson<T = unknown>(url: string): Promise<T> {
   return new Promise((resolve, reject) => {
     const req = http.get(url, { timeout: 5000 }, (res) => {
+      const statusCode = res.statusCode ?? 0;
+
+      if (statusCode < 200 || statusCode >= 300) {
+        res.resume()
+        reject(new Error(`HTTP error: ${statusCode}`))
+        return
+      }
+
       let body = '';
       res.on('data', (chunk: Buffer) => (body += chunk));
       res.on('end', () => {

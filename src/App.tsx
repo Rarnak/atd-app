@@ -40,9 +40,6 @@ function App() {
       }
     };
     fetchAvailableDates();
-    // window.electronAPI.getAvailableDates().then((dates: string[]) => {
-    //   setAvailableDates(new Set(dates));
-    // });
   }, [showCalendar]);
 
   // close the popup if you click outside it
@@ -68,16 +65,9 @@ function App() {
       setRecords([]);
       setStatus("");
     }
-    // if (!availableDates.has(dateStr)) return; // non-clickable
-    // setDate(dateStr);
     setShowCalendar(false);
   };
 
-  // const changeMonth = (offset: number) => {
-  //   const next = new Date(viewMonth);
-  //   next.setMonth(next.getMonth() + offset);
-  //   setViewMonth(next);
-  // };
   const changeMonth = (offset: number) => {
     setViewMonth(
       (prev) => new Date(prev.getFullYear(), prev.getMonth() + offset, 1),
@@ -173,47 +163,6 @@ function App() {
   const pullFromApi = () => {
     void fetchAttendance("api");
   };
-  // const loadAttendance = async () => {
-  //   if (!date) {
-  //     setStatus("Please select a date.");
-  //     return;
-  //   }
-
-  //   setStatus("Loading...");
-  //   const result = await window.electronAPI.getAttendance(date);
-
-  //   if (result.error) {
-  //     setStatus(result.error);
-  //     setRecords([]);
-  //     return;
-  //   }
-
-  //   const filtered = result.data.filter((r) => String(r.id).length === 6);
-
-  //   setStatus(`No local attendance records available for ${date}.`);
-  //   setRecords(filtered);
-  // };
-
-  // const pullFromApi = async () => {
-  //   if (!date) {
-  //     setStatus("Please select a date.");
-  //     return;
-  //   }
-
-  //   setStatus("Pulling from API...");
-  //   const result = await window.electronAPI.pullAttendanceApi(date);
-
-  //   if (result.error) {
-  //     setStatus(result.error);
-  //     setRecords([]);
-  //     return;
-  //   }
-
-  //   const filtered = result.data.filter((r) => String(r.id).length === 6);
-
-  //   setStatus(`Pulled ${filtered.length} records for ${date} (via API).`);
-  //   setRecords(filtered);
-  // };
 
   // Group raw In/Out scan records into one summary row per user:
   // earliest "In" scan of the day, latest "Out" scan of the day.
