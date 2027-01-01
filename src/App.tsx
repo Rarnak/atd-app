@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import type { AttendanceRecord } from "./electron.d.ts";
 
+type AttendanceSource = "local" | "api";
+
 interface UserDaySummary {
   id: string;
   email: string;
@@ -24,6 +26,7 @@ function App() {
   const [showCalendar, setShowCalendar] = useState<boolean>(false);
   const [viewMonth, setViewMonth] = useState<Date>(new Date());
   const calendarRef = useRef<HTMLDivElement>(null);
+  const requestIdRef = useRef<number>(0);
   const todayStr = getTodayStr();
 
   useEffect(() => {
@@ -60,6 +63,7 @@ function App() {
     if (dateStr > todayStr) return;
 
     if (dateStr !== date) {
+      requestIdRef.current++;
       setDate(dateStr);
       setRecords([]);
       setStatus("");
@@ -93,47 +97,124 @@ function App() {
   for (let i = 0; i < startDow; i++) cells.push(null);
   for (let d = 1; d <= daysInMonth; d++) cells.push(d);
 
-  const loadAttendance = async () => {
+  const fetchAttendance = async (source: AttendanceSource) => {
     if (!date) {
       setStatus("Please select a date.");
       return;
     }
 
-    setStatus("Loading...");
-    const result = await window.electronAPI.getAttendance(date);
+    const requestId = ++requestIdRef.current;
 
-    if (result.error) {
-      setStatus(result.error);
-      setRecords([]);
-      return;
+    setRecords([]);
+
+    setStatus(
+      source === "local"
+        ? "Loading attendance..."
+        : "Pulling attendance from API...",
+    );
+    try {
+      const result =
+        source === "local"
+          ? await window.electronAPI.getAttendance(date)
+          : await window.electronAPI.pullAttendanceApi(date);
+
+      if (requestId !== requestIdRef.current) return;
+
+      if (result.error) {
+        console.error(result.error);
+
+        setStatus(
+          source === "local"
+            ? "Unable to read the attendance file."
+            : "Unable to retrieve attendance from the backend.",
+        );
+        return;
+      }
+
+      if (!Array.isArray(result.data)) {
+        throw new Error("Invalid attendance data format.");
+      }
+
+      if (result.data.length === 0) {
+        setStatus(
+          source === "local"
+            ? `No local attendance records available for ${date}`
+            : `No attendance records returned by the API for ${date}`,
+        );
+        return;
+      }
+
+      const filtered = result.data.filter((r) => String(r.id).length === 6);
+
+      if (filtered.length === 0) {
+        setStatus(`No matching employee records for ${date}.`);
+        return;
+      }
+
+      setRecords(filtered);
+
+      setStatus(
+        `${source === "local" ? "Loaded" : "Pulled"} ${filtered.length} records for ${date}`,
+      );
+    } catch (error) {
+      if (requestId !== requestIdRef.current) return;
+
+      console.error("Attendance request failed:", error);
+
+      setStatus(
+        source === "local"
+          ? "Unable to load local attendance."
+          : "Unable to retrieve attendance from the backend.",
+      );
     }
-
-    const filtered = result.data.filter((r) => String(r.id).length === 6);
-
-    setStatus(`No local attendance records available for ${date}.`);
-    setRecords(filtered);
   };
+  const loadAttendance = () => {
+    void fetchAttendance("local")
+  }
+  const pullFromApi = () => {
+    void fetchAttendance("api")
+  }
+  // const loadAttendance = async () => {
+  //   if (!date) {
+  //     setStatus("Please select a date.");
+  //     return;
+  //   }
 
-  const pullFromApi = async () => {
-    if (!date) {
-      setStatus("Please select a date.");
-      return;
-    }
+  //   setStatus("Loading...");
+  //   const result = await window.electronAPI.getAttendance(date);
 
-    setStatus("Pulling from API...");
-    const result = await window.electronAPI.pullAttendanceApi(date);
+  //   if (result.error) {
+  //     setStatus(result.error);
+  //     setRecords([]);
+  //     return;
+  //   }
 
-    if (result.error) {
-      setStatus(result.error);
-      setRecords([]);
-      return;
-    }
+  //   const filtered = result.data.filter((r) => String(r.id).length === 6);
 
-    const filtered = result.data.filter((r) => String(r.id).length === 6);
+  //   setStatus(`No local attendance records available for ${date}.`);
+  //   setRecords(filtered);
+  // };
 
-    setStatus(`Pulled ${filtered.length} records for ${date} (via API).`);
-    setRecords(filtered);
-  };
+  // const pullFromApi = async () => {
+  //   if (!date) {
+  //     setStatus("Please select a date.");
+  //     return;
+  //   }
+
+  //   setStatus("Pulling from API...");
+  //   const result = await window.electronAPI.pullAttendanceApi(date);
+
+  //   if (result.error) {
+  //     setStatus(result.error);
+  //     setRecords([]);
+  //     return;
+  //   }
+
+  //   const filtered = result.data.filter((r) => String(r.id).length === 6);
+
+  //   setStatus(`Pulled ${filtered.length} records for ${date} (via API).`);
+  //   setRecords(filtered);
+  // };
 
   // Group raw In/Out scan records into one summary row per user:
   // earliest "In" scan of the day, latest "Out" scan of the day.
