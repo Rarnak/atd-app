@@ -44,7 +44,7 @@ function App() {
 
   // close the popup if you click outside it
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
+    const handleClickOutside = (e: PointerEvent) => {
       if (
         calendarRef.current &&
         !calendarRef.current.contains(e.target as Node)
@@ -52,9 +52,19 @@ function App() {
         setShowCalendar(false);
       }
     };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowCalendar(false);
+      }
+    };
     document.addEventListener("pointerdown", handleClickOutside);
-    return () =>
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
       document.removeEventListener("pointerdown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   const handlePick = (dateStr: string) => {
