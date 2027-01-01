@@ -26,6 +26,8 @@ function App() {
   const [showCalendar, setShowCalendar] = useState<boolean>(false);
   const [viewMonth, setViewMonth] = useState<Date>(new Date());
   const [isLoading, setIsLoading] = useState(false);
+  const [pulledDates, setPulledDates] = useState<Set<string>>(new Set()); // remember the dates pulled
+  const [showPullConfirm, setShowPullConfirm] = useState(false); // confirmation pop up
   const calendarRef = useRef<HTMLDivElement>(null);
   const todayStr = getTodayStr();
 
@@ -56,6 +58,7 @@ function App() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setShowCalendar(false);
+        setShowPullConfirm(false)
       }
     };
     document.addEventListener("pointerdown", handleClickOutside);
@@ -153,6 +156,10 @@ function App() {
 
       setRecords(filtered);
 
+      if (source === "api") {
+        setPulledDates((prev) => new Set(prev).add(date));
+      }
+
       setStatus(
         `${source === "local" ? "Loaded" : "Pulled"} ${filtered.length} records for ${date}`,
       );
@@ -171,6 +178,15 @@ function App() {
     void fetchAttendance("local");
   };
   const pullFromApi = () => {
+    if (pulledDates.has(date)) {
+      setShowPullConfirm(true);
+      return;
+    }
+    void fetchAttendance("api");
+  };
+
+  const confirmPullAgain = () => {
+    setShowPullConfirm(false);
     void fetchAttendance("api");
   };
 
@@ -312,6 +328,56 @@ function App() {
         </div>
 
         <p className="text-sm text-gray-600 mb-4">{status}</p>
+        {showPullConfirm && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="pull-confirm-title"
+              className="bg-white rounded-xl shadow-xl p-6 w-full max-w-sm mx-4"
+            >
+              <h2
+                id="pull-confirm-title"
+                className="text-lg font-semibold text-gray-800 mb-2"
+              >
+                Pull attendance again?
+              </h2>
+
+              <p className="text-sm text-gray-600 mb-6">
+                Attendance records for{" "}
+                <span className="font-semibold text-gray-800">
+                  {new Date(`${date}T00:00:00`).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                  })}
+                </span>{" "}
+                have already been pulled. Do you want to pull them again?
+              </p>
+
+              <div className="flex justify-end gap-3">
+                <button
+                  autoFocus
+                  onClick={() => setShowPullConfirm(false)}
+                  className="px-4 py-2 text-sm font-medium text-gray-700
+                     border border-gray-300 rounded-md
+                     hover:bg-gray-100 transition-colors"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  onClick={confirmPullAgain}
+                  className="px-4 py-2 text-sm font-medium text-white
+                     bg-emerald-600 hover:bg-emerald-700
+                     rounded-md transition-colors"
+                >
+                  Pull Again
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-gray-200 shadow-sm">
