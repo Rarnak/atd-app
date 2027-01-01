@@ -25,8 +25,8 @@ function App() {
   const [availableDates, setAvailableDates] = useState<Set<string>>(new Set());
   const [showCalendar, setShowCalendar] = useState<boolean>(false);
   const [viewMonth, setViewMonth] = useState<Date>(new Date());
+  const [isLoading, setIsLoading] = useState(false);
   const calendarRef = useRef<HTMLDivElement>(null);
-  const requestIdRef = useRef<number>(0);
   const todayStr = getTodayStr();
 
   useEffect(() => {
@@ -55,15 +55,15 @@ function App() {
         setShowCalendar(false);
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("pointerdown", handleClickOutside);
+    return () =>
+      document.removeEventListener("pointerdown", handleClickOutside);
   }, []);
 
   const handlePick = (dateStr: string) => {
-    if (dateStr > todayStr) return;
+    if (isLoading || dateStr > todayStr) return;
 
     if (dateStr !== date) {
-      requestIdRef.current++;
       setDate(dateStr);
       setRecords([]);
       setStatus("");
@@ -98,13 +98,15 @@ function App() {
   for (let d = 1; d <= daysInMonth; d++) cells.push(d);
 
   const fetchAttendance = async (source: AttendanceSource) => {
+    if (isLoading) return;
+
     if (!date) {
       setStatus("Please select a date.");
       return;
     }
 
-    const requestId = ++requestIdRef.current;
-
+    setIsLoading(true);
+    setShowCalendar(false);
     setRecords([]);
 
     setStatus(
@@ -117,8 +119,6 @@ function App() {
         source === "local"
           ? await window.electronAPI.getAttendance(date)
           : await window.electronAPI.pullAttendanceApi(date);
-
-      if (requestId !== requestIdRef.current) return;
 
       if (result.error) {
         console.error(result.error);
@@ -157,23 +157,22 @@ function App() {
         `${source === "local" ? "Loaded" : "Pulled"} ${filtered.length} records for ${date}`,
       );
     } catch (error) {
-      if (requestId !== requestIdRef.current) return;
-
       console.error("Attendance request failed:", error);
-
       setStatus(
         source === "local"
           ? "Unable to load local attendance."
           : "Unable to retrieve attendance from the backend.",
       );
+    } finally {
+      setIsLoading(false);
     }
   };
   const loadAttendance = () => {
-    void fetchAttendance("local")
-  }
+    void fetchAttendance("local");
+  };
   const pullFromApi = () => {
-    void fetchAttendance("api")
-  }
+    void fetchAttendance("api");
+  };
   // const loadAttendance = async () => {
   //   if (!date) {
   //     setStatus("Please select a date.");
@@ -219,31 +218,29 @@ function App() {
   // Group raw In/Out scan records into one summary row per user:
   // earliest "In" scan of the day, latest "Out" scan of the day.
   const userSummaries: UserDaySummary[] = Object.values(
-    records
-      .filter((r) => String(r.id).length === 6)
-      .reduce((acc: Record<string, UserDaySummary>, r) => {
-        if (!acc[r.id]) {
-          acc[r.id] = { id: r.id, email: r.email, inTime: null, outTime: null };
-        }
+    records.reduce((acc: Record<string, UserDaySummary>, r) => {
+      if (!acc[r.id]) {
+        acc[r.id] = { id: r.id, email: r.email, inTime: null, outTime: null };
+      }
 
-        if (r.status === "In") {
-          if (
-            !acc[r.id].inTime ||
-            new Date(r.time) < new Date(acc[r.id].inTime as string)
-          ) {
-            acc[r.id].inTime = r.time;
-          }
-        } else if (r.status === "Out") {
-          if (
-            !acc[r.id].outTime ||
-            new Date(r.time) > new Date(acc[r.id].outTime as string)
-          ) {
-            acc[r.id].outTime = r.time;
-          }
+      if (r.status === "In") {
+        if (
+          !acc[r.id].inTime ||
+          new Date(r.time) < new Date(acc[r.id].inTime as string)
+        ) {
+          acc[r.id].inTime = r.time;
         }
+      } else if (r.status === "Out") {
+        if (
+          !acc[r.id].outTime ||
+          new Date(r.time) > new Date(acc[r.id].outTime as string)
+        ) {
+          acc[r.id].outTime = r.time;
+        }
+      }
 
-        return acc;
-      }, {}),
+      return acc;
+    }, {}),
   );
 
   const formatTime = (time: string | null): string =>
@@ -264,8 +261,9 @@ function App() {
         <div className="flex items-center gap-3 mb-4">
           <div className="relative" ref={calendarRef}>
             <button
+              disabled={isLoading}
               onClick={() => setShowCalendar(!showCalendar)}
-              className="border border-gray-300 rounded-md px-3 py-2 text-sm bg-white text-left w-40 flex items-center justify-between"
+              className="border border-gray-300 rounded-md px-3 py-2 text-sm bg-white text-left w-40 flex items-center justify-between disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span>{date || "Select date"}</span>
               <svg
@@ -320,7 +318,7 @@ function App() {
                       <button
                         key={i}
                         onClick={() => handlePick(dateStr)}
-                        disabled={isFuture}
+                        disabled={isFuture || isLoading}
                         className={`aspect-square rounded-md text-xs
                           ${isSelected ? "bg-blue-600 text-white" : ""}
                           ${!isSelected && !isFuture ? "text-gray-800 hover:bg-blue-100 cursor-pointer" : ""}
@@ -339,14 +337,16 @@ function App() {
 
           <button
             onClick={loadAttendance}
-            className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-md transition-colors"
+            disabled={isLoading}
+            className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Load
           </button>
           <div className="flex-1" />
           <button
             onClick={pullFromApi}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-4 py-2 rounded-md transition-colors"
+            disabled={isLoading}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-4 py-2 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Pull
           </button>
