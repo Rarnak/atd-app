@@ -1,0 +1,10 @@
+[
+  {"id": "990001", "email": "asha@example.com", "verifyMode": 1, "status": "In", "time": "2026-12-31T08:45:00"},
+  {"id": "990004", "email": "deepa@example.com", "verifyMode": 1, "status": "In", "time": "2026-12-31T08:58:00"},
+  {"id": "990002", "email": "bimal@example.com", "verifyMode": 1, "status": "In", "time": "2026-12-31T09:10:00"},
+  {"id": "990001", "email": "asha@example.com", "verifyMode": 1, "status": "Out", "time": "2026-12-31T12:15:00"},
+  {"id": "990001", "email": "asha@example.com", "verifyMode": 1, "status": "In", "time": "2026-12-31T13:00:00"},
+  {"id": "990004", "email": "deepa@example.com", "verifyMode": 1, "status": "Out", "time": "2026-12-31T16:59:00"},
+  {"id": "990003", "email": "chandra@example.com", "verifyMode": 1, "status": "Out", "time": "2026-12-31T17:05:00"},
+  {"id": "990001", "email": "asha@example.com", "verifyMode": 1, "status": "Out", "time": "2026-12-31T17:20:00"}
+]
