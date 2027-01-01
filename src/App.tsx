@@ -26,13 +26,11 @@ function App() {
   const [showCalendar, setShowCalendar] = useState<boolean>(false);
   const [viewMonth, setViewMonth] = useState<Date>(new Date());
   const [isLoading, setIsLoading] = useState(false);
-  const [pulledDates, setPulledDates] = useState<Set<string>>(new Set()); // remember the dates pulled
   const [showPullConfirm, setShowPullConfirm] = useState(false); // confirmation pop up
   const calendarRef = useRef<HTMLDivElement>(null);
   const todayStr = getTodayStr();
 
   useEffect(() => {
-    if (!showCalendar) return;
     const fetchAvailableDates = async () => {
       try {
         const dates = await window.electronAPI.getAvailableDates();
@@ -157,7 +155,7 @@ function App() {
       setRecords(filtered);
 
       if (source === "api") {
-        setPulledDates((prev) => new Set(prev).add(date));
+        setAvailableDates((prev) => new Set(prev).add(date))
       }
 
       setStatus(
@@ -178,7 +176,7 @@ function App() {
     void fetchAttendance("local");
   };
   const pullFromApi = () => {
-    if (pulledDates.has(date)) {
+    if (availableDates.has(date)) {
       setShowPullConfirm(true);
       return;
     }
